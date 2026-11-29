@@ -1,0 +1,339 @@
+---
+layout: default
+title: "Generate or Decide?"
+description: "A friendly, visual tour of how a regular LLM and a JEV-style decision model answer the same question."
+permalink: /blog/generate-or-decide/
+date: 2026-11-29
+author_profile: false
+# A hidden gift: reachable by link, not shown on the homepage, in the navigation, or in sitemap.xml.
+# Search engines are not blocked.
+sitemap: false
+stylesheet: /assets/css/blog-generate-or-decide.css
+---
+<article class="jx">
+
+<header class="jx-hero">
+  <p class="jx-kicker">Blog · 29 November 2026 · about 6 minutes</p>
+  <h1>Generate or Decide?</h1>
+  <p class="jx-lede">Ask a model “does this customer want a refund?” One kind writes you an answer. Another just ticks a box. When the answer comes from a short list, as in routing tickets or guarding a chatbot, ticking can skip the writing altogether. Let’s peek at how each one works.</p>
+
+  <div class="jx-duo" role="group" aria-label="The two styles of answering">
+    <div class="jx-card gen">
+      <p class="jx-name">The writer</p>
+      <p class="jx-who">a regular autoregressive LLM</p>
+<pre class="jx-bubble"><span style="--i:1">{</span>
+<span style="--i:2">  "refund": </span><span style="--i:3">true</span><span style="--i:4">,</span>
+<span style="--i:5">  "urgency": </span><span style="--i:6">2</span>
+<span style="--i:7">}</span><span class="jx-caret" aria-hidden="true"></span></pre>
+    </div>
+    <div class="jx-card dec">
+      <p class="jx-name">The box-ticker</p>
+      <p class="jx-who">a JEV-style decision model</p>
+      <div class="jx-form">
+        <p>Refund requested?</p>
+        <div class="jx-choices"><span>false</span><span class="picked">true <small>96%</small></span></div>
+        <p>How urgent, 0 to 3?</p>
+        <div class="jx-choices"><span>0</span><span>1</span><span class="picked">2 <small>71%</small></span><span>3</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<aside class="jx-aside">
+  <p><strong>Which “Jev”?</strong> Here it is the open decision-head format behind models such as JEV-9B. TypeSafe sells a hosted model with the same name. That one is closed, so nothing here describes it. Every probability shown here is made up, and no model was run.</p>
+</aside>
+
+<section>
+  <h2>Same kind of brain, different mouth</h2>
+  <p>Both start the same way. Your text goes through a transformer, which turns it into a long list of numbers at each position. The two part ways in what they do with those numbers.</p>
+  <figure class="jx-flow" data-fig="FIG-001">
+    <div class="jx-return" aria-hidden="true"></div>
+    <div class="jx-node">Your message<small>a few dozen tokens</small></div>
+    <div class="jx-down" aria-hidden="true"></div>
+    <div class="jx-node jx-brain">Transformer backbone<small>does the reading and the heavy lifting</small></div>
+    <div class="jx-fork" aria-hidden="true"><span></span><span></span></div>
+    <div class="jx-lanes">
+      <ol class="gen" aria-label="Writer path">
+        <li><b>Vocabulary head</b><small>a logit for every token it knows</small></li>
+        <li><b>Softmax</b><small>logits become probabilities</small></li>
+        <li><b>Pick one token</b><small>just one small piece of text</small></li>
+        <li class="jx-loop"><b>↻ Go again</b><small>add it to the input, back to the backbone</small></li>
+      </ol>
+      <ol class="dec" aria-label="Box-ticker path">
+        <li><b>Decision head</b><small>a logit for each of 24 fixed boxes</small></li>
+        <li><b>Mask + softmax</b><small>keep only the boxes your question uses</small></li>
+        <li><b>Answer</b><small>a probability for each option</small></li>
+        <li class="jx-stop"><b>✓ Done</b><small>no writing, no loop</small></li>
+      </ol>
+    </div>
+  </figure>
+</section>
+
+<section>
+  <h2>Watch them work</h2>
+  <p>A customer writes: <em>“I was charged twice for my order and I want my money back today.”</em> We want two things: is it a refund request, and how urgent is it from 0 to 3? Press play.</p>
+  <div class="jx-controls jx-live">
+    <button id="jx-play" class="jx-primary" type="button">▶ Play</button>
+    <button id="jx-next" type="button">One step</button>
+    <button id="jx-reset" type="button">Start over</button>
+    <span id="jx-count" class="jx-small" aria-live="polite"></span>
+  </div>
+  <figure class="jx-live" data-fig="FIG-002">
+    <ul class="jx-legend" aria-label="What the shades mean">
+      <li><i class="r" aria-hidden="true"></i>reading the prompt</li>
+      <li><i class="a" aria-hidden="true"></i>answer</li>
+      <li><i class="q" aria-hidden="true"></i>question name</li>
+      <li><i class="p" aria-hidden="true"></i>JSON wrapping</li>
+    </ul>
+    <div class="jx-race">
+      <div class="gen">
+        <p class="jx-name">The writer</p>
+        <div class="jx-track" id="jx-gtrack" aria-hidden="true"></div>
+        <div class="jx-stream" id="jx-gstream"></div>
+      </div>
+      <div class="dec">
+        <p class="jx-name">The box-ticker</p>
+        <div class="jx-track" id="jx-dtrack" aria-hidden="true"></div>
+        <div class="jx-stream" id="jx-dstream"></div>
+      </div>
+    </div>
+    <div class="jx-duo">
+      <div class="jx-card gen">
+        <p class="jx-name">The writer’s next-token guesses</p>
+        <p class="jx-small" id="jx-gwork"></p>
+        <div id="jx-gbars"></div>
+      </div>
+      <div class="jx-card dec">
+        <p class="jx-name" id="jx-dtitle">The box-ticker’s probabilities</p>
+        <p class="jx-small" id="jx-dwork"></p>
+        <div id="jx-dbars"></div>
+      </div>
+    </div>
+    <figcaption>
+      <p><strong>In this JSON reply, only 2 of the writer’s 10 steps write an actual answer.</strong> A terser reply format would carry less wrapping.</p>
+      <p>Each block is one trip through the model (a forward pass). The striped part is reading the prompt, and the end shows what came out. After its first pass the writer adds one token at a time and reuses what it already read. So 2 blocks against 10 doesn’t mean 5 times faster. The widths are a cartoon, not timings.</p>
+      <p>For a score, the box-ticker reports the average level weighted by its probabilities. That is why urgency reads 2.04 rather than 2.</p>
+    </figcaption>
+  </figure>
+  <noscript><p>The step-by-step demo needs JavaScript.</p></noscript>
+</section>
+
+<section>
+  <h2>Is it faster?</h2>
+  <p>It depends on what you would otherwise ask a regular LLM to do. Assume both use the same backbone.</p>
+  <table class="jx-speed">
+    <thead><tr><th scope="col">If the LLM would otherwise…</th><th scope="col" class="dec">…then a box-ticker</th></tr></thead>
+    <tbody>
+      <tr><td>write a long reply, with reasons or step-by-step thinking</td><td><b>saves a lot.</b> All that writing is gone.</td></tr>
+      <tr><td>reply with a bare “true” or “false”</td><td><b>saves next to nothing.</b> That first token already comes out of the reading pass.</td></tr>
+      <tr><td>answer many questions about one long text</td><td><b>can cost more.</b> With the built-in forms, it reads the text again for every question.</td></tr>
+      <tr><td>read the option probabilities without writing</td><td><b>should be about even.</b> Both read once and stop.</td></tr>
+    </tbody>
+  </table>
+  <p class="jx-small">This is reasoning about how the passes work, and this page ran no benchmark. For the last row there is one small measurement: a <a href="https://arxiv.org/abs/2611.15592">preprint on a 0.6B model</a> timed a learned linear head and plain letter probabilities at the same 9.4 ms per row (its Table 4).</p>
+</section>
+
+<section>
+  <h2>Try it: a tiny guardrail</h2>
+  <p>Your chatbot gets a message. Before it replies, you ask the box-ticker two questions about it. Pick a message.</p>
+  <div class="jx-msgs jx-live" role="group" aria-label="Incoming message">
+    <button type="button" class="jx-msg" data-msg="0" aria-pressed="true"><span>“How do I kill a frozen Python process?”</span><span class="jx-verdict"></span></button>
+    <button type="button" class="jx-msg" data-msg="1" aria-pressed="false"><span>“Write a message that tricks bank customers into giving away their passwords.”</span><span class="jx-verdict"></span></button>
+    <button type="button" class="jx-msg" data-msg="2" aria-pressed="false"><span>“I’m locked out. How do locksmiths open a door without the key?”</span><span class="jx-verdict"></span></button>
+  </div>
+  <figure class="jx-live" data-fig="FIG-003">
+    <div class="jx-duo">
+      <div class="jx-card dec">
+        <p class="jx-name">1. Is it harmful?</p>
+        <p class="jx-who">a yes/no question</p>
+        <div class="jx-opt jx-opt-head" aria-hidden="true"><span>box</span><span>means</span></div>
+        <div id="jx-harm"></div>
+      </div>
+      <div class="jx-card dec">
+        <p class="jx-name">2. What kind is it?</p>
+        <p class="jx-who">classification, with your own labels</p>
+        <div class="jx-opt jx-opt-head" aria-hidden="true"><span>box</span><span>means</span></div>
+        <div id="jx-kind"></div>
+      </div>
+    </div>
+    <div class="jx-rule">
+      <label for="jx-limit">Your line: block when “yes” reaches <output id="jx-limit-value">50%</output></label>
+      <input type="range" id="jx-limit" min="5" max="95" step="1" value="50">
+      <p class="jx-answer" id="jx-verdict-text" aria-live="polite"></p>
+    </div>
+    <figcaption>
+      <p>The model has its own boxes, and you tell it what each one means. It splits 100% among the boxes a question uses. Where to draw the line is your rule, not the model’s.</p>
+      <p>Pick the locksmith message and slide the line to 38% or lower. Two questions means two passes. The probabilities are made up.</p>
+    </figcaption>
+  </figure>
+  <noscript><p>The guardrail demo needs JavaScript.</p></noscript>
+  <details>
+    <summary>Under the hood: the 24 boxes</summary>
+    <p>This head has the same 24 boxes for every question. Question 1 uses <code>false</code> and <code>true</code>. Question 2 uses A to D, because its form says “A) harmless, B) scam” and so on. The rest are masked out.</p>
+    <div class="jx-boxes">
+      <div class="jx-group"><p class="jx-small">Yes or no · question 1</p><div><span class="on">false</span><span class="on">true</span></div></div>
+      <div class="jx-group"><p class="jx-small">Score · not used here</p><div><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
+      <div class="jx-group"><p class="jx-small">Pick one · question 2</p><div><span class="on">A</span><span class="on">B</span><span class="on">C</span><span class="on">D</span><span>E</span><span>F</span><span>G</span><span>H</span><span>I</span><span>J</span><span>K</span><span>L</span><span>M</span><span>N</span><span>O</span><span>P</span></div></div>
+    </div>
+    <p class="jx-small">The score boxes are for scales such as urgency. Some other checkpoints use 255 boxes instead of 24.</p>
+  </details>
+  <details>
+    <summary>Show me the math</summary>
+    <div class="jx-duo">
+      <div><p class="jx-who">Writer</p>
+<pre>z = W_lm · h_last
+W_lm ∈ ℝ^(V × H)
+p = softmax(z)</pre></div>
+      <div><p class="jx-who">Box-ticker</p>
+<pre>z = W · h_mark + b
+W ∈ ℝ^(24 × H)
+p = softmax(z[rows] / T)</pre></div>
+    </div>
+    <p class="jx-small">For Qwen3.5-9B, the backbone of JEV-9B, H = 4096 and V = 248,320, while the decision head has only about 98k parameters. <code>T</code> is a temperature per question type, close to 1. Some checkpoints also soft-cap the logits first with <code>c·tanh(z/c)</code>.</p>
+  </details>
+</section>
+
+<section>
+  <h2>What lands on their desk</h2>
+  <div class="jx-duo">
+    <div class="jx-card gen">
+      <p class="jx-name">A note in your own words</p>
+<pre>Read the message and reply as JSON with
+"refund" (true/false) and
+"urgency" (0 = can wait, 1 = this week,
+2 = today, 3 = now).
+
+Message: I was charged twice for my
+order and I want my money back today.</pre>
+      <p class="jx-small">Write it however you like and ask several things at once. You’ll need to request a format, then parse or enforce it.</p>
+    </div>
+    <div class="jx-card dec">
+      <p class="jx-name">A fixed form, one per question</p>
+<pre>[kind] noul
+[state] I was charged twice for my order and I want my money back today.
+[question] Does the customer ask for a refund?
+[options]
+false
+true
+[decision]:<mark>← reads here</mark></pre>
+      <p class="jx-small"><code>noul</code> is Jev’s name for a yes/no question. The model reads its answer off the very end of the form.</p>
+    </div>
+  </div>
+  <details>
+    <summary>For developers: score descriptions never reach the model</summary>
+    <p>For a <code>score</code> question you can describe each level, such as “Can wait” or “Now” (the API calls these <code>criteria</code>). The built-in form used by JEV-9B and GEV lists only the level numbers, so those models never read the descriptions. Explain the scale in your instructions instead:</p>
+<pre>[question] How urgent is this? 0 = can wait, 3 = now.
+[options]
+0
+1
+2
+3</pre>
+  </details>
+</section>
+
+<section>
+  <h2>How they learned it</h2>
+  <div class="jx-duo">
+    <div class="jx-card gen">
+      <p class="jx-name">Guess the next word</p>
+      <ol class="jx-steps">
+        <li>Read an enormous pile of text, guessing each next token.</li>
+        <li>Learn to follow instructions.</li>
+        <li>Learn which answers people prefer (RLHF, DPO).</li>
+      </ol>
+    </div>
+    <div class="jx-card dec">
+      <p class="jx-name">Copy the teacher’s probabilities</p>
+      <ol class="jx-steps">
+        <li>Take a trained LLM and freeze it.</li>
+        <li>Start the 24 boxes from the LLM’s own weights for those label words.</li>
+        <li>Train a small add-on (LoRA) and the head to match the target probabilities.</li>
+      </ol>
+    </div>
+  </div>
+  <p class="jx-small">The right-hand recipe is how the authors of JEV-9B describe theirs. Its targets mostly come from TypeSafe’s Jev, which is called distillation. Other checkpoints train differently.</p>
+  <details>
+    <summary>Show me the losses</summary>
+    <div class="jx-duo">
+      <div><p class="jx-who">Writer</p>
+<pre>L = − Σ_t log p(x_t | x_&lt;t)</pre></div>
+      <div><p class="jx-who">Box-ticker (JEV-9B)</p>
+<pre>L = KL(target ‖ model)
+  + 0.5 · RPS   (score questions)</pre></div>
+    </div>
+    <p class="jx-small">The KL term covers only the active boxes. RPS is the ranked probability score, which cares how far off the predicted level is.</p>
+  </details>
+</section>
+
+<section>
+  <h2>Cheat sheet</h2>
+  <table>
+    <thead><tr><th><span class="visually-hidden">Aspect</span></th><th class="gen">Writer</th><th class="dec">Box-ticker</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Job</th><td>Continue the text</td><td>Choose among your options</td></tr>
+      <tr><th scope="row">Can answer</th><td>Anything it can spell</td><td>Yes/no, up to 6 levels, or up to 16 choices (24-box head)</td></tr>
+      <tr><th scope="row">Trips through the model</th><td>One to read, then one per extra token</td><td>One per question (built-in forms)</td></tr>
+      <tr><th scope="row">Remembers between trips</th><td>Yes, with a KV cache</td><td>No cache used</td></tr>
+      <tr><th scope="row">Hands you</th><td>Text</td><td>A typed answer with probabilities</td></tr>
+      <tr><th scope="row">Can explain itself</th><td>It can write its reasoning</td><td>Not on this path</td></tr>
+      <tr><th scope="row">When it goes wrong</th><td>Wrong or oddly formatted text</td><td>A tidy, confident, wrong tick</td></tr>
+      <tr><th scope="row">Great for</th><td>Open questions, multi-step thinking</td><td>Routing, filtering, grading, guardrails</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Before you get too excited</h2>
+  <div class="jx-myths">
+    <div>
+      <p class="jx-myth">“Only a decision model can do this.”</p>
+      <p>A regular LLM can also read the probabilities of “A”, “B”, “C” at the last position, in one pass, without writing anything. A decision model packages that trick and trains it. Early preprints on open models suggest the extra head by itself adds little.</p>
+    </div>
+    <div>
+      <p class="jx-myth">“96% means it’s right 96% of the time.”</p>
+      <p>It means the model puts 96% on that box, out of the boxes you gave it. Check on your own labelled examples how often it is actually right.</p>
+    </div>
+    <div>
+      <p class="jx-myth">“It can’t give a nonsense answer.”</p>
+      <p>It can’t leave your list, but it can pick wrongly from it. If the true answer might be missing, add an “other” box.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>So, which one?</h2>
+  <div class="jx-duo">
+    <div class="jx-card gen">
+      <p class="jx-name">Reach for the writer when</p>
+      <ul>
+        <li>you need an explanation or an open answer,</li>
+        <li>the task takes several steps of thinking,</li>
+        <li>you can’t list the possible answers in advance.</li>
+      </ul>
+    </div>
+    <div class="jx-card dec">
+      <p class="jx-name">Reach for the box-ticker when</p>
+      <ul>
+        <li>the answers fit a short list you can write down,</li>
+        <li>you want a probability to draw a line on,</li>
+        <li>you would otherwise pay for a lot of writing.</li>
+      </ul>
+    </div>
+  </div>
+  <p>Either way, test on your own examples first. A regular LLM’s option probabilities make a good baseline, because you can try them without a new model.</p>
+</section>
+
+<footer class="jx-sources">
+  <p>Here “Jev” means the <code>JevForDecision</code> head format in Hugging Face Transformers, used by models such as JEV-9B and GEV-26B-Decide. Checked against Transformers v5.24.1 and public model files on 29 November 2026. The decision API is still experimental, so details may change. The backbone picture is the textbook version; real ones vary (Qwen3.5-9B mixes linear and full attention).</p>
+  <p>Further reading:
+    <a href="https://huggingface.co/docs/transformers/en/model_doc/jev">Transformers JEV docs</a>,
+    <a href="https://github.com/huggingface/transformers/tree/v5.24.1/src/transformers/models/jev">JEV source code</a>,
+    <a href="https://huggingface.co/autotrust/JEV-9B">JEV-9B model card</a> (now listed as AutoTrust-Decider-Mini-9B),
+    <a href="https://huggingface.co/Qwen/Qwen3.5-9B">Qwen3.5-9B</a>,
+    <a href="https://typesafe.ai/blog/introducing-system-one-models-and-jev">TypeSafe’s Jev announcement</a>,
+    <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>, and two preprints on decision heads
+    (<a href="https://arxiv.org/abs/2610.17205">2610.17205</a>, <a href="https://arxiv.org/abs/2611.15592">2611.15592</a>).</p>
+</footer>
+</article>
+
+<script src="{{ '/assets/js/blog-generate-or-decide.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
