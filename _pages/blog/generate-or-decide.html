@@ -215,12 +215,13 @@ order and I want my money back today.</pre>
 [options]
 false
 true
-[decision]:<mark>← reads here</mark></pre>
-      <p class="jx-small"><code>noul</code> is Jev’s name for a yes/no question. The model reads its answer off the very end of the form.</p>
+<mark>[decision]:</mark></pre>
+      <p class="jx-small">The highlighted line is part of the form, and its very end is where the model reads its answer. <code>noul</code> is Jev’s name for a yes/no question.</p>
     </div>
   </div>
+  <p class="jx-small">That form belongs to JEV-9B and GEV. Others differ: pplx-decider and d3, which have the 255-box head, use a chat-style (ChatML) prompt with no <code>[decision]:</code> line. They still read the answer at the very end, and their prompt does include the level descriptions of a <code>score</code> question.</p>
   <details>
-    <summary>For developers: score descriptions never reach the model</summary>
+    <summary>For developers: JEV-9B and GEV never see score descriptions</summary>
     <p>For a <code>score</code> question you can describe each level, such as “Can wait” or “Now” (the API calls these <code>criteria</code>). The built-in form used by JEV-9B and GEV lists only the level numbers, so those models never read the descriptions. Explain the scale in your instructions instead:</p>
 <pre>[question] How urgent is this? 0 = can wait, 3 = now.
 [options]
