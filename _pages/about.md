@@ -91,7 +91,7 @@ redirect_from:
   </article>
   <article class="card activity-card">
     <p class="eyebrow">Chairing</p>
-    <h3>Session chair</h3>
+    <h3>Special Session Chair</h3>
     <ul>
       <li>APSIPA ASC 2020: Deep Generative Models for Media Clones and Its Detection.</li>
       <li>APSIPA ASC 2023: Multimedia Security and Privacy in the Age of Deep Learning.</li>
